@@ -10,6 +10,15 @@ function PlantCard(props) {
 
       <button
         type="button"
+        className="favorite-button"
+        onClick={props.onFavorite}
+        aria-label={props.isFavorite ? "Remove from favorites" : "Add to favorites"}
+      >
+        {props.isFavorite ? "♥ Remove Favorite" : "♡ Add to Favorites"}
+      </button>
+
+      <button
+        type="button"
         onClick={props.onEdit}
       >
         Edit

@@ -7,8 +7,29 @@ function PlantList() {
   const [sunlight, setSunlight] = useState("All");
   const [soilType, setSoilType] = useState("All");
   const [season, setSeason] = useState("All");
+
+  // Existing feature: Sorting
+  const [sortOrder, setSortOrder] = useState("az");
+
+  // Existing feature: Loading and error handling
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // New feature 1: Favorites saved in localStorage
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("plantFavorites")) || [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+
+  // New feature 2: Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const plantsPerPage = 6;
+
   const [editingPlant, setEditingPlant] = useState(null);
   const [showForm, setShowForm] = useState(false);
 
@@ -26,6 +47,11 @@ function PlantList() {
 
   const [formData, setFormData] = useState(emptyForm);
 
+  // Save favorites whenever they change
+  useEffect(() => {
+    localStorage.setItem("plantFavorites", JSON.stringify(favorites));
+  }, [favorites]);
+
   // Load plants from MongoDB
   async function loadPlants() {
     try {
@@ -35,13 +61,24 @@ function PlantList() {
       const response = await fetch("http://localhost:3000/plants");
 
       if (!response.ok) {
-        throw new Error("Could not retrieve plants.");
+        throw new Error(
+          `Unable to retrieve plants. Server returned ${response.status}.`
+        );
       }
 
       const data = await response.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error("The server returned an unexpected response.");
+      }
+
       setPlants(data);
     } catch (error) {
-      setError(error.message);
+      console.error("Error loading plants:", error);
+
+      setError(
+        "Unable to load plants. Make sure the backend server is running, then try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -50,6 +87,11 @@ function PlantList() {
   useEffect(() => {
     loadPlants();
   }, []);
+
+  // Reset to page 1 when search, filters, or sorting change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, sunlight, soilType, season, sortOrder, showFavoritesOnly]);
 
   // Update form fields when the user types
   function handleChange(event) {
@@ -92,6 +134,8 @@ function PlantList() {
     event.preventDefault();
 
     try {
+      setError("");
+
       const isEditing = editingPlant !== null;
 
       const url = isEditing
@@ -118,9 +162,13 @@ function PlantList() {
 
       await loadPlants();
 
-      alert(isEditing ? "Plant updated successfully!" : "Plant added successfully!");
+      alert(
+        isEditing
+          ? "Plant updated successfully!"
+          : "Plant added successfully!"
+      );
     } catch (error) {
-      setError(error.message);
+      setError(error.message || "Something went wrong while saving the plant.");
     }
   }
 
@@ -135,6 +183,8 @@ function PlantList() {
     }
 
     try {
+      setError("");
+
       const response = await fetch(
         `http://localhost:3000/plants/${id}`,
         {
@@ -149,10 +199,26 @@ function PlantList() {
       }
 
       await loadPlants();
+
       alert("Plant deleted successfully!");
     } catch (error) {
-      setError(error.message);
+      setError(error.message || "Something went wrong while deleting the plant.");
     }
+  }
+
+  // Add or remove a plant from favorites
+  function toggleFavorite(id) {
+    const plantId = String(id);
+
+    setFavorites((previousFavorites) => {
+      if (previousFavorites.includes(plantId)) {
+        return previousFavorites.filter(
+          (favoriteId) => favoriteId !== plantId
+        );
+      }
+
+      return [...previousFavorites, plantId];
+    });
   }
 
   // Search and filter plants
@@ -172,19 +238,56 @@ function PlantList() {
     const matchesSeason =
       season === "All" || plant.bloomSeason === season;
 
+    const plantId = String(plant.id || plant._id);
+
+    const matchesFavorites =
+      !showFavoritesOnly || favorites.includes(plantId);
+
     return (
       matchesName &&
       matchesSunlight &&
       matchesSoil &&
-      matchesSeason
+      matchesSeason &&
+      matchesFavorites
     );
   });
 
+  // Sort filtered plants alphabetically
+  const sortedPlants = [...filteredPlants].sort(function (a, b) {
+    const nameA = (a.name || "").toLowerCase();
+    const nameB = (b.name || "").toLowerCase();
+
+    if (sortOrder === "az") {
+      return nameA.localeCompare(nameB);
+    }
+
+    return nameB.localeCompare(nameA);
+  });
+
+  // Pagination calculations
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedPlants.length / plantsPerPage)
+  );
+
+  const currentPageSafe = Math.min(currentPage, totalPages);
+
+  const startIndex = (currentPageSafe - 1) * plantsPerPage;
+
+  const currentPlants = sortedPlants.slice(
+    startIndex,
+    startIndex + plantsPerPage
+  );
+
+  // Reset search, filters, sorting, and favorites view
   function resetFilters() {
     setSearch("");
     setSunlight("All");
     setSoilType("All");
     setSeason("All");
+    setSortOrder("az");
+    setShowFavoritesOnly(false);
+    setCurrentPage(1);
   }
 
   return (
@@ -321,42 +424,109 @@ function PlantList() {
           <option value="Winter">Winter</option>
         </select>
 
+        <label htmlFor="plant-sort">Sort plants:</label>
+
+        <select
+          id="plant-sort"
+          value={sortOrder}
+          onChange={(event) => setSortOrder(event.target.value)}
+        >
+          <option value="az">Name: A to Z</option>
+          <option value="za">Name: Z to A</option>
+        </select>
+
+        <button
+          type="button"
+          onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
+        >
+          {showFavoritesOnly ? "Show All Plants" : "Show Favorites"}
+        </button>
+
         <button type="button" onClick={resetFilters}>
           Reset Filters
         </button>
       </div>
 
-      {loading && <p>Loading plants...</p>}
+      {loading && (
+        <div className="plant-loading" role="status">
+          <div className="loading-spinner"></div>
+          <p>Loading plants from MongoDB...</p>
+        </div>
+      )}
 
-      {error && <p role="alert">Error: {error}</p>}
+      {!loading && error && (
+        <div className="plant-error" role="alert">
+          <p>{error}</p>
 
-      {!loading && (
+          <button type="button" onClick={loadPlants}>
+            Try Again
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && (
         <>
           <p>
-            Showing {filteredPlants.length} of {plants.length} plants
+            Showing {sortedPlants.length} of {plants.length} plants
+          </p>
+
+          <p>
+            You have {favorites.length} favorite plant(s).
           </p>
 
           <div className="plant-list">
-            {filteredPlants.length > 0 ? (
-              filteredPlants.map(function (plant) {
+            {currentPlants.length > 0 ? (
+              currentPlants.map(function (plant) {
+                const plantId = String(plant.id || plant._id);
+
                 return (
                   <PlantCard
-                    key={plant.id || plant._id}
+                    key={plantId}
                     name={plant.name}
                     scientificName={plant.scientificName}
                     height={plant.height}
                     sunlight={plant.sunlight}
                     soilType={plant.soil}
                     season={plant.bloomSeason}
+                    isFavorite={favorites.includes(plantId)}
+                    onFavorite={() => toggleFavorite(plantId)}
                     onEdit={() => handleEdit(plant)}
                     onDelete={() => handleDelete(plant.id || plant._id)}
                   />
                 );
               })
             ) : (
-              <p>No plants found. Try different search terms or filters.</p>
+              <p>
+                {showFavoritesOnly
+                  ? "You have no favorite plants yet."
+                  : "No plants found. Try different search terms or filters."}
+              </p>
             )}
           </div>
+
+          {sortedPlants.length > plantsPerPage && (
+            <div className="pagination">
+              <button
+                type="button"
+                onClick={() => setCurrentPage(currentPageSafe - 1)}
+                disabled={currentPageSafe === 1}
+              >
+                Previous
+              </button>
+
+              <span>
+                Page {currentPageSafe} of {totalPages}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setCurrentPage(currentPageSafe + 1)}
+                disabled={currentPageSafe === totalPages}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </>
       )}
     </main>
