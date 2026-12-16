@@ -1,16 +1,50 @@
-# React + Vite
+# Native Plant Directory
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Project Description
 
-Currently, two official plugins are available:
+The Native Plant Directory is a web application that allows users to explore and learn about native plants. Users can search for plants, filter results, view plant information, and save their favorite plants.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Browse native plants.
+- Search for plants by name.
+- Filter plants by sunlight, soil type, and bloom season.
+- Sort plants alphabetically.
+- View individual plant details.
+- Save favorite plants.
+- Admin login.
+- Add, edit, and delete plant records.
+- Mobile-friendly design.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Technologies Used
 
-## Expanding the Oxlint configuration
+- React
+- JavaScript
+- HTML
+- CSS
+- Node.js
+- Express
+- MongoDB
+- Git and GitHub
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## How to Run the Application
+
+1. Install Node.js and MongoDB.
+2. Clone the GitHub repository.
+3. Run `npm install` in the project directory.
+4. Create a `.env` file with the required environment variables.
+5. Start MongoDB.
+6. Start the backend using `npm start`.
+7. Start the frontend using `npm run dev`.
+8. Open `http://localhost:5173` in your browser.
+
+## Database Information
+
+- Database: `nativePlantDB`
+- Collection: `plants`
+
+The application uses MongoDB to store plant information.
+
+## Author
+
+Christopher Queen

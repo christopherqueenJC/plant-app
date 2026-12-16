@@ -1,7 +1,16 @@
 function PlantCard(props) {
   return (
     <div className="plant-card">
-      <h3>{props.name}</h3>
+      <h3>
+        <button
+          type="button"
+          className="plant-name-button"
+          onClick={props.onView}
+        >
+          {props.name}
+        </button>
+      </h3>
+
       <p><em>{props.scientificName}</em></p>
       <p>Height: {props.height}</p>
       <p>Sunlight: {props.sunlight}</p>

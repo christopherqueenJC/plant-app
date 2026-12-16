@@ -3,19 +3,18 @@ import PlantCard from "./PlantCard";
 
 function PlantList() {
   const [plants, setPlants] = useState([]);
+  const [selectedPlant, setSelectedPlant] = useState(null);
+
   const [search, setSearch] = useState("");
   const [sunlight, setSunlight] = useState("All");
   const [soilType, setSoilType] = useState("All");
   const [season, setSeason] = useState("All");
 
-  // Existing feature: Sorting
   const [sortOrder, setSortOrder] = useState("az");
 
-  // Existing feature: Loading and error handling
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // New feature 1: Favorites saved in localStorage
   const [favorites, setFavorites] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("plantFavorites")) || [];
@@ -26,7 +25,6 @@ function PlantList() {
 
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
 
-  // New feature 2: Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const plantsPerPage = 6;
 
@@ -47,7 +45,6 @@ function PlantList() {
 
   const [formData, setFormData] = useState(emptyForm);
 
-  // Save favorites whenever they change
   useEffect(() => {
     localStorage.setItem("plantFavorites", JSON.stringify(favorites));
   }, [favorites]);
@@ -88,12 +85,11 @@ function PlantList() {
     loadPlants();
   }, []);
 
-  // Reset to page 1 when search, filters, or sorting change
   useEffect(() => {
     setCurrentPage(1);
   }, [search, sunlight, soilType, season, sortOrder, showFavoritesOnly]);
 
-  // Update form fields when the user types
+  // Update form fields
   function handleChange(event) {
     const { name, value } = event.target;
 
@@ -103,14 +99,14 @@ function PlantList() {
     });
   }
 
-  // Open the form for a new plant
+  // Open form for a new plant
   function handleAddClick() {
     setEditingPlant(null);
     setFormData(emptyForm);
     setShowForm(true);
   }
 
-  // Open the form with an existing plant's information
+  // Open form for editing
   function handleEdit(plant) {
     setEditingPlant(plant);
 
@@ -129,7 +125,7 @@ function PlantList() {
     setShowForm(true);
   }
 
-  // Add a new plant or update an existing plant
+  // Add or update a plant
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -172,7 +168,7 @@ function PlantList() {
     }
   }
 
-  // Delete a plant from MongoDB
+  // Delete a plant
   async function handleDelete(id) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this plant?"
@@ -206,7 +202,7 @@ function PlantList() {
     }
   }
 
-  // Add or remove a plant from favorites
+  // Add or remove favorites
   function toggleFavorite(id) {
     const plantId = String(id);
 
@@ -230,10 +226,14 @@ function PlantList() {
       plant.scientificName?.toLowerCase().includes(searchText);
 
     const matchesSunlight =
-      sunlight === "All" || plant.sunlight === sunlight;
+      sunlight === "All" ||
+      (sunlight === "Partial Sun"
+        ? plant.sunlight?.toLowerCase().includes("partial")
+        : plant.sunlight?.toLowerCase().includes(sunlight.toLowerCase()));
 
     const matchesSoil =
-      soilType === "All" || plant.soil === soilType;
+      soilType === "All" ||
+      plant.soil?.toLowerCase().includes(soilType.toLowerCase());
 
     const matchesSeason =
       season === "All" || plant.bloomSeason === season;
@@ -252,7 +252,7 @@ function PlantList() {
     );
   });
 
-  // Sort filtered plants alphabetically
+  // Sort plants alphabetically
   const sortedPlants = [...filteredPlants].sort(function (a, b) {
     const nameA = (a.name || "").toLowerCase();
     const nameB = (b.name || "").toLowerCase();
@@ -264,7 +264,7 @@ function PlantList() {
     return nameB.localeCompare(nameA);
   });
 
-  // Pagination calculations
+  // Pagination
   const totalPages = Math.max(
     1,
     Math.ceil(sortedPlants.length / plantsPerPage)
@@ -279,7 +279,7 @@ function PlantList() {
     startIndex + plantsPerPage
   );
 
-  // Reset search, filters, sorting, and favorites view
+  // Reset filters
   function resetFilters() {
     setSearch("");
     setSunlight("All");
@@ -288,6 +288,59 @@ function PlantList() {
     setSortOrder("az");
     setShowFavoritesOnly(false);
     setCurrentPage(1);
+  }
+
+  // Individual plant detail view
+  if (selectedPlant) {
+    return (
+      <main className="plant-details">
+        <button
+          type="button"
+          onClick={() => setSelectedPlant(null)}
+        >
+          ← Back to Plant Directory
+        </button>
+
+        <h2>{selectedPlant.name}</h2>
+
+        <p><em>{selectedPlant.scientificName}</em></p>
+
+        <p>
+          <strong>Description:</strong>{" "}
+          {selectedPlant.description || "Not available"}
+        </p>
+
+        <p>
+          <strong>Height:</strong>{" "}
+          {selectedPlant.height || "Not available"}
+        </p>
+
+        <p>
+          <strong>Sunlight:</strong>{" "}
+          {selectedPlant.sunlight || "Not available"}
+        </p>
+
+        <p>
+          <strong>Soil Type:</strong>{" "}
+          {selectedPlant.soil || "Not available"}
+        </p>
+
+        <p>
+          <strong>Water Requirements:</strong>{" "}
+          {selectedPlant.water || "Not available"}
+        </p>
+
+        <p>
+          <strong>Bloom Season:</strong>{" "}
+          {selectedPlant.bloomSeason || "Not available"}
+        </p>
+
+        <p>
+          <strong>Native Range:</strong>{" "}
+          {selectedPlant.nativeRange || "Not available"}
+        </p>
+      </main>
+    );
   }
 
   return (
@@ -483,6 +536,7 @@ function PlantList() {
                   <PlantCard
                     key={plantId}
                     name={plant.name}
+                    onView={() => setSelectedPlant(plant)}
                     scientificName={plant.scientificName}
                     height={plant.height}
                     sunlight={plant.sunlight}
